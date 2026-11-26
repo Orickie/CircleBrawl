@@ -23,6 +23,7 @@
   --rival: #36d6c3;
   --gold: #ffd23f;
   --good: #9be564;
+  --gem: #c9a3ff;
   --display: "Bungee", "Arial Black", Impact, sans-serif;
   --body: "Chakra Petch", "Trebuchet MS", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
 }
@@ -37,8 +38,10 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 h1 { font-family: var(--display); font-weight: 400; font-size: 28px; margin: 0; letter-spacing: 0.02em; line-height: 1; }
 h1 span, .logo span { color: var(--you); }
-.meta { display: flex; gap: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.meta .grp { display: flex; gap: 12px; padding: 4px 10px; border: 2px solid var(--line); border-radius: 6px; }
 .meta b { font-family: var(--display); font-weight: 400; color: var(--gold); }
+.meta b.gem, .gem { color: var(--gem); }
 
 .bars { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
 .bar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -75,6 +78,11 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .card.hero .name { font-size: 20px; }
 .big { font: inherit; font-family: var(--display); font-size: 18px; color: var(--bg); background: var(--gold); border: 0; border-radius: 6px; padding: 12px 28px; cursor: pointer; align-self: center; }
 .big:hover, .big:focus-visible { background: var(--ink); outline: none; }
+.big.alt { background: transparent; color: var(--gem); border: 2px solid var(--gem); font-size: 16px; padding: 10px 24px; }
+.big.alt:hover, .big.alt:focus-visible { background: var(--gem); color: var(--bg); }
+.overlay.title .big.alt { font-size: 16px; padding: 10px 28px; margin-top: 0; }
+.pips { letter-spacing: 3px; color: var(--gem); font-size: 13px; }
+.card .price.gem { color: var(--gem); }
 
 .controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .speed, .tools { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
@@ -107,6 +115,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .btnrow { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
 .build h5 { font-family: var(--display); font-weight: 400; font-size: 12px; color: var(--muted); margin: 10px 0 0; }
 .build li.good, .build li.bad { font-weight: 600; }
+.build li.good { color: var(--good); }
+.build li.bad { color: var(--you); }
 .wheel { position: relative; width: min(260px, 62%); aspect-ratio: 1; margin: 4px auto; }
 .wheel .disc { width: 100%; height: 100%; }
 .wheel .disc svg { width: 100%; height: 100%; display: block; }
@@ -134,7 +144,10 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   <header>
     <h1 id="brand">Circle <span>Brawl</span></h1>
     <div class="top">
-      <div class="meta"><span><span data-t="stage">Stage</span> <b id="stage">1</b></span><span><span data-t="coins">Coins</span> <b id="coins">0</b></span><span><span data-t="best">Best</span> <b id="best">0</b></span></div>
+      <div class="meta">
+        <span class="grp"><span><span data-t="stage">Stage</span> <b id="stage">1</b></span><span><span data-t="best">Best</span> <b id="best">0</b></span></span>
+        <span class="grp"><span><span data-t="coins">Coins</span> <b id="coins">0</b></span><span><span data-t="gems">Gems</span> <b id="gems" class="gem">0</b></span></span>
+      </div>
       <button class="chip" id="lang" aria-label="Switch language">中文</button>
     </div>
   </header>
@@ -179,15 +192,15 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 //<sim>
 // ---------- Simulation: no DOM in this block, so it can run headless for balance tests ----------
 const ARENA = 600, BIG_ARENA = 800, DT = 1 / 120, SUDDEN_AT = 45, BOSS_SUDDEN_AT = 90, RADIUS = 56, MAX_TRAITS = 3, MAX_LEVEL = 3;
-const SWORD_LEN = 85, CLEAVE_ZONE = 120, ROPE_SPEED = 1500;
-const SWORD_SHARE = [1, 0.6, 0.45], SHIELD_CD = [0, 8, 6, 4], CLEAVE_CD = [0, 7, 6, 5], CLEAVE_MULT = [0, 1.2, 1.5, 1.8];
-const CHARGE_CD = [0, 10, 8, 6], CHARGE_PACE = 0.75, CHARGE_MAX = 4;
+const SWORD_LEN = 90, CLEAVE_ZONE = 120, ROPE_SPEED = 1500;
+const REACH = 0.15, SWORD_SHARE = [1, 0.72, 0.58], SHIELD_CD = [0, 8, 6, 4], CLEAVE_CD = [0, 7, 6, 5], CLEAVE_MULT = [0, 1.2, 1.5, 1.8];
+const CHARGE_CD = [0, 10, 8, 6], CHARGE_PACE = 0.75, CHARGE_MAX = 4, CHARGE_MULT = [0, 0.5, 0.65, 0.8];
 const SHOOT_EVERY = [5, 4, 3.2, 2.5], ARROW_SPEED = 900, ARROW_SPREAD = 0.3, KICK_CD = [0, 5, 4, 3], KICK_MULT = [0, 0.6, 0.8, 1], DOUBLE = [0, 0.2, 0.35, 0.5];
 const STUN_CHANCE = [0, 0.2, 0.3, 0.4], STUN_SECS = 1.2, STUN_IMMUNE = 3, STUN_HOMING = 1, STUN_TURN = 2.5;
 const VOLLEY_ARROWS = [0, 5, 6, 7], VOLLEY_ARC = 0.9, VOLLEY_FIRST = [0, 0.4, 0.5, 0.6], VOLLEY_REPEAT = 0.1, VOLLEY_USES = 2;
 const POISON = [0, 3.5, 4.5, 5.5], POISON_SECS = 4, GRAB_CD = [0, 5, 4.5, 4], SILENCE = [0, 1, 1.2, 1.4], STING_MULT = [0, 0.6, 0.9, 1.2];
 const SHOT_MULT = [0, 0.25, 0.32, 0.35], SHOT_BARE = [0, 7, 6, 5], SHOT_SPIKES = 16, SHOT_SPEED = 650;
-const LATCH_SECS = 2, LATCH_CD = 4.5, BITES = [3, 4, 5], LEECH = [0.3, 0.5, 0.65, 0.8], SPIKE_PRICK = 0.15, BAT_CD = [0, 8, 6.5, 5], BAT_SECS = 0.9, BAT_MULT = [0, 1, 1.3, 1.6], REGEN = [0, 1, 2, 3];
+const LATCH_SECS = 2, LATCH_CD = 4.5, BITES = [3, 4, 5], LEECH = [0.3, 0.5, 0.65, 0.8], SPIKE_PRICK = 0.15, BAT_CD = [0, 8, 6.5, 5], BAT_SECS = 2.5, BAT_PACE = 1.5, BAT_MULT = [0, 0.9, 1.1, 1.3], REGEN = [0, 1, 2, 3];
 const SERV_CD = [0, 8, 6.5, 5], SERV_MULT = 0.6, SERV_R = 14, POOL_HEAL = [0, 20, 30, 40], POOL_SECS = 2.5, POOL_MULT = [0, 1.5, 2, 2.5];
 // Bosses
 const SLIME_R = [95, 62, 40], SLIME_HP = [1, 0.4, 0.18], SLIME_DMG = [1, 0.4, 0.15], SLIME_SPD = [1, 1.35, 1.7], SLIME_MASS = [3, 1.6, 1];
@@ -242,9 +255,9 @@ const FX = {
   swords:  { name: 'Twin Swords',  desc: s => `Carry ${s + 1} swords, each dealing ${Math.round(SWORD_SHARE[s] * 100)}% damage.`, max: 2 },
   spin:    { name: 'Swift Blades', desc: s => `Swords spin ${40 * s}% faster. Can't be taken with Great Sword.`, excludes: 'reach' },
   shield:  { name: 'Shield',       desc: s => `Blocks one hit every ${SHIELD_CD[s]} seconds.` },
-  reach:   { name: 'Great Sword',  desc: s => `Swords are ${30 * s}% bigger. Can't be taken with Swift Blades.`, excludes: 'spin' },
+  reach:   { name: 'Great Sword',  desc: s => `Swords are ${Math.round(REACH * 100 * s)}% bigger. Can't be taken with Swift Blades.`, excludes: 'spin' },
   cleave:  { name: 'Great Cleave', desc: s => `When the rival enters your hit zone, a huge sword sweeps through it for ${Math.round(CLEAVE_MULT[s] * 100)}% damage and flings the rival along the swing. ${CLEAVE_CD[s]} second cooldown.` },
-  charge:  { name: 'Charge',       desc: s => `Press the Charge button or Space to march straight at the rival. You take no damage until you reach it. ${chargeRule(s)}`, active: true },
+  charge:  { name: 'Charge',       desc: s => `Press the Charge button or Space to march straight at the rival. You take no damage on the way, and slam into it for ${Math.round(CHARGE_MULT[s] * 100)}% damage. ${chargeRule(s)}`, active: true },
   // Archer
   rapid:   { name: 'Rapid Fire',   desc: s => `Shoot every ${SHOOT_EVERY[s]} seconds instead of 5.` },
   stun:    { name: 'Stun Arrow',   desc: s => `Each arrow has a ${Math.round(STUN_CHANCE[s] * 100)}% chance to be a glowing stun arrow. It curves toward the rival for ${STUN_HOMING} second and stuns for ${STUN_SECS} seconds. A stunned rival can't be stunned again for ${STUN_IMMUNE} seconds.` },
@@ -260,7 +273,7 @@ const FX = {
   spikeshot: { name: 'Spike Shot',    desc: s => `Press the Spike Shot button or Space to fire all ${SHOT_SPIKES} spikes at the rival, each dealing ${Math.round(SHOT_MULT[s] * 100)}% damage. Once per fight. Your spikes take ${SHOT_BARE[s]} seconds to grow back, and collisions deal no damage until they do.`, active: true },
   // Vampire
   thirst:   { name: 'Thirst',         desc: s => `Heal for ${Math.round(LEECH[s] * 100)}% of the damage you deal instead of 30%, and regenerate ${REGEN[s]} HP per second.` },
-  bat:      { name: 'Bat Form',       desc: s => `Every ${BAT_CD[s]} seconds, turn into a bat and dash at the rival. You take no damage while dashing, and passing through the rival deals ${Math.round(BAT_MULT[s] * 100)}% damage and heals you.` },
+  bat:      { name: 'Bat Form',       desc: s => `Every ${BAT_CD[s]} seconds, scatter into a swarm of bats that flies through the rival. Nothing can hit the swarm, and passing through deals ${Math.round(BAT_MULT[s] * 100)}% damage and heals you.` },
   servants: { name: 'Blood Servants', desc: s => `Every ${SERV_CD[s]} seconds, spawn 2 small circles that chase the rival. Each deals ${Math.round(SERV_MULT * 100)}% damage, heals you, and vanishes on contact.` },
   pool:     { name: 'Blood Pool',     desc: s => `Press the Blood Pool button or Space to melt into a pool of blood for ${POOL_SECS} seconds. You take no damage and heal ${POOL_HEAL[s]} HP, and a rival that crosses the pool takes ${Math.round(POOL_MULT[s] * 100)}% damage. Once per fight.`, active: true },
   longbite: { name: 'Long Bite',      desc: s => `Bite ${BITES[s]} times each time you latch on, instead of 3.`, max: 2 },
@@ -301,14 +314,14 @@ function makeCircle(side, spec, W) {
     grabT: 2.5, poisonDps: 0, poisonT: 0, bareT: 0,
     latchT: 0, latchOn: null, latchCd: 0, biteT: 0, biteGap: LATCH_SECS / 3, latchAng: 0, batT: 0, batCd: 3, batHit: false, servT: 2, poolT: 0, poolHit: false,
     uses: act && s(act) ? ACTIVE_USES[act](s(act)) : 0, activeCd: 0, waveT: WAVE_EVERY * 0.6,
-    silence: 0, stunImmune: 0, shieldT: 0, invuln: 0, frozen: 0, rage: 0, flash: 0,
+    silence: 0, stunImmune: 0, shieldT: 0, invuln: 0, frozen: 0, rage: 0, flash: 0, revives: spec.revives || 0,
   };
   if (spec.next) { if (spec.next.dmg) c.dmgMult = spec.next.dmg; if (spec.next.hpFrac) c.hp = Math.max(1, Math.round(c.maxHp * spec.next.hpFrac)); }
   return c;
 }
 function swordCount(c) { return c.cls === 'knight' ? 1 + c.s('swords') : 0; }
-function swordLen(c) { return SWORD_LEN * (1 + 0.3 * c.s('reach')) * c.m.swordSize; }
-function swordWidth(c) { return 14 * (1 + 0.3 * c.s('reach')) * c.m.swordSize; }
+function swordLen(c) { return SWORD_LEN * (1 + REACH * c.s('reach')) * c.m.swordSize; }
+function swordWidth(c) { return 14 * (1 + REACH * c.s('reach')) * c.m.swordSize; }
 function swordSpin(c) { return 4.6 * (1 + 0.4 * c.s('spin')) * c.m.spin; }
 
 // Bosses are not player classes. Their strength grows with the number of fights won.
@@ -429,6 +442,12 @@ function fireSpikes(f, c, o) {
   c.bareT = SHOT_BARE[c.s('spikeshot')];
   f.events.push({ type: 'text', x: c.x, y: c.y, text: 'SPIKE SHOT' });
 }
+// A Charge ends when the Knight reaches its target, with one heavy hit.
+function chargeHit(f, c, o) {
+  c.chargeT = 0;
+  f.events.push({ type: 'slash', x: o.x, y: o.y });
+  attack(f, c, o, CHARGE_MULT[c.s('charge')], 'crit');
+}
 function latchedBy(f, c) { return [f.a, ...f.foes].some(x => x.latchT > 0 && x.latchOn === c); }
 
 function abilities(f, c, o) {
@@ -483,7 +502,7 @@ function abilities(f, c, o) {
     }
   } else if (c.cls === 'vampire') {
     if (c.s('bat') && c.batCd <= 0 && c.batT <= 0 && o.poolT <= 0) {
-      c.batCd = BAT_CD[c.s('bat')]; c.batT = BAT_SECS; c.batHit = false; c.latchCd = Math.max(c.latchCd, BAT_SECS + 1);
+      c.batCd = BAT_CD[c.s('bat')]; c.batT = BAT_SECS; c.batHit = false; c.latchCd = 99;
       c.vx = Math.cos(c.aim) * c.speed; c.vy = Math.sin(c.aim) * c.speed;
       f.events.push({ type: 'text', x: c.x, y: c.y, text: 'BAT FORM' });
     }
@@ -540,7 +559,7 @@ function stepFight(f) {
     if (c.poisonT > 0) { c.poisonT -= DT; if (!f.demo && c.invuln <= 0) c.hp -= c.poisonDps * DT; }
     if (!f.demo && f.t > f.suddenAt) c.hp -= (2 + (f.t - f.suddenAt) * 1.5) * DT;
     if (!o) continue;
-    if (c.frozen > 0) { c.frozen -= DT; c.latchT = 0; c.batT = 0; c.chargeT = 0; continue; }
+    if (c.frozen > 0) { c.frozen -= DT; c.latchT = 0; if (c.batT > 0) { c.batT = 0; c.latchCd = 0.6; } c.chargeT = 0; continue; }
     if (c.fixed) { c.vx = c.vy = 0; wallTurn(f, c); continue; }
     // Blood Pool: a puddle on the floor. Nothing can hurt it, it heals, it cannot act,
     // and the first rival to cross it gets bitten.
@@ -594,14 +613,15 @@ function stepFight(f) {
       c.chargeT -= DT; c.invuln = Math.max(c.invuln, 2 * DT);
       if (c.silence > 0) c.chargeT = 0;
       ang = c.aim; sp = c.speed * CHARGE_PACE;
-      if (Math.hypot(o.x - c.x, o.y - c.y) < c.r + o.r + 4) c.chargeT = 0;
+      if (Math.hypot(o.x - c.x, o.y - c.y) < c.r + o.r + 4) chargeHit(f, c, o);
     } else if (c.batT > 0) {
-      // Bat Form: a fast dash that curves toward the rival, takes no damage, and bites once on the way through.
+      // Bat Form: the Vampire scatters into a swarm of bats that flies at the rival and straight through it.
+      // Nothing can touch the swarm. It bites once on the way through, then gathers back into a circle.
       c.batT -= DT; c.invuln = Math.max(c.invuln, 2 * DT);
-      let turn = c.aim - ang; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-      ang += Math.max(-5 * DT, Math.min(5 * DT, turn));
-      sp = c.speed * 2.4;
-      if (!c.batHit) for (const t of foesOf(f, c)) if (t.poolT <= 0 && Math.hypot(t.x - c.x, t.y - c.y) < c.r + t.r) { c.batHit = true; drain(f, c, t, BAT_MULT[c.s('bat')]); break; }
+      if (!c.batHit) { let turn = c.aim - ang; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); ang += Math.max(-8 * DT, Math.min(8 * DT, turn)); }
+      sp = c.speed * BAT_PACE;
+      if (!c.batHit) for (const t of foesOf(f, c)) if (t.poolT <= 0 && Math.hypot(t.x - c.x, t.y - c.y) < c.r * 0.6 + t.r) { c.batHit = true; c.batT = Math.min(c.batT, 0.4); drain(f, c, t, BAT_MULT[c.s('bat')]); break; }
+      if (c.batT <= 0) c.latchCd = 0.6;
     } else sp += (c.speed - sp) * Math.min(1, 4 * DT); // ease back to cruising speed after a knock
     c.vx = Math.cos(ang) * sp; c.vy = Math.sin(ang) * sp;
     c.x += c.vx * DT; c.y += c.vy * DT;
@@ -635,7 +655,7 @@ function stepFight(f) {
       ar.ang += Math.max(-STUN_TURN * DT, Math.min(STUN_TURN * DT, turn));
     }
     ar.x += Math.cos(ar.ang) * ARROW_SPEED * DT; ar.y += Math.sin(ar.ang) * ARROW_SPEED * DT;
-    const hit = targets.find(t => t.poolT <= 0 && t !== ar.last && Math.hypot(t.x - ar.x, t.y - ar.y) < t.r);
+    const hit = targets.find(t => t.poolT <= 0 && t.batT <= 0 && t !== ar.last && Math.hypot(t.x - ar.x, t.y - ar.y) < t.r);
     if (hit) {
       ar.done = true; ar.last = hit; f.arrowHits = (f.arrowHits || 0) + 1;
       // In a volley, only the first arrow to reach a target hits it at full strength.
@@ -671,7 +691,7 @@ function stepFight(f) {
   for (const th of f.thorns) {
     const own = shooter(th.side);
     th.x += Math.cos(th.ang) * th.speed * DT; th.y += Math.sin(th.ang) * th.speed * DT;
-    const tgt = foesOf(f, own).find(t => t.poolT <= 0 && Math.hypot(t.x - th.x, t.y - th.y) < t.r + 6);
+    const tgt = foesOf(f, own).find(t => t.poolT <= 0 && t.batT <= 0 && Math.hypot(t.x - th.x, t.y - th.y) < t.r + 6);
     if (tgt) { th.done = true; f.shotHits = (f.shotHits || 0) + 1; attack(f, own, tgt, th.mult); }
     else if (out(th)) th.done = true;
   }
@@ -734,8 +754,8 @@ function stepFight(f) {
       }
     }
     if (p.side === q.side) continue;
-    if (p.chargeT > 0) p.chargeT = 0;
-    if (q.chargeT > 0) q.chargeT = 0;
+    if (p.chargeT > 0) chargeHit(f, p, q);
+    if (q.chargeT > 0) chargeHit(f, q, p);
     for (const [c, o] of [[p, q], [q, p]]) {
       if (f.demo || c.cls !== 'vampire' || c.frozen > 0 || c.silence > 0 || c.latchCd > 0 || c.latchT > 0) continue;
       const n = BITES[c.s('longbite')];
@@ -761,6 +781,12 @@ function stepFight(f) {
   if (f.a.latchOn && f.a.latchOn.dead) f.a.latchT = 0;
   const left = f.foes.filter(c => c.hp > 0);
   if (left.length) { f.foes = f.foes.filter(c => !c.dead); f.b = left[0]; }
+  // Second Chance: the first knockout of a run is undone once, at half HP.
+  if (f.a.hp <= 0 && left.length && f.a.revives > 0 && !f.demo) {
+    const a = f.a; a.revives--; f.revived = true;
+    a.hp = Math.round(a.maxHp * 0.5); a.invuln = 2; a.poisonT = 0; a.frozen = 0; a.silence = 0; a.latchT = 0;
+    f.events.push({ type: 'text', x: a.x, y: a.y, text: 'SECOND CHANCE' }); f.events.push({ type: 'boom', x: a.x, y: a.y });
+  }
   if (f.a.hp <= 0 || !left.length) {
     f.over = true;
     // In a double knockout, whoever was closer to surviving wins.
@@ -826,6 +852,16 @@ function rollRoutes(nextStage, fights, rand, lastType) {
   } while (!pick.some(k => ROUTES[k].fight));
   return pick.map(type => ROUTES[type].fight ? { type, rival: makeRival(fights, rand) } : { type });
 }
+// Permanent upgrades bought with Gems between runs. Gems come from how far a run gets.
+const META = { hp: { per: 0.15 }, dmg: { per: 0.15 }, spd: { per: 0.10 }, def: { per: 5 } };
+const META_IDS = Object.keys(META), META_MAX = 5, REVIVE_PRICE = 400;
+function metaPrice(level) { return Math.round(15 * Math.pow(1.75, level)); }
+function gemsFor(stage, bosses) { return 5 * Math.max(0, stage - 1) + 25 * bosses; }
+// Starting stats for a run with these upgrade levels.
+function boostedStats(cls, lv) {
+  const b = CLASSES[cls].base, L = k => (lv && lv[k]) || 0;
+  return { hp: Math.round(b.hp * (1 + META.hp.per * L('hp'))), dmg: +(b.dmg * (1 + META.dmg.per * L('dmg'))).toFixed(1), def: b.def + META.def.per * L('def'), spd: Math.round(b.spd * (1 + META.spd.per * L('spd'))) };
+}
 // Shop prices rise as the run goes on, like bounties do. Refreshing costs more each time in the same visit.
 function priceScale(fights) { return 1 + 0.1 * fights; }
 function toolPrice(id, fights) { return Math.round(TOOLS[id].price * priceScale(fights)); }
@@ -846,9 +882,17 @@ let particles = [], floats = [], trails = {};
 const keys = {}; let pointer = null;
 
 function loadBest() { try { return +localStorage.getItem('circleBrawlBest') || 0; } catch (e) { return 0; } }
+// Gems and permanent upgrades are kept in this browser between runs.
+function loadMeta() {
+  const m = { gems: 0, lv: { hp: 0, dmg: 0, spd: 0, def: 0 }, revive: false };
+  try { const v = JSON.parse(localStorage.getItem('circleBrawlMeta') || 'null'); if (v) { m.gems = Math.max(0, +v.gems || 0); m.revive = !!v.revive; for (const k of META_IDS) m.lv[k] = Math.min(META_MAX, Math.max(0, +(v.lv && v.lv[k]) || 0)); } } catch (e) {}
+  return m;
+}
+function saveMeta() { try { localStorage.setItem('circleBrawlMeta', JSON.stringify(M)); } catch (e) {} }
+let M = loadMeta();
 function saveBest(n) { try { localStorage.setItem('circleBrawlBest', String(n)); } catch (e) {} }
 
-function me() { return { cls: G.cls, stats: G.stats, traits: G.build, mods: G.mods, next: G.next }; }
+function me() { return { cls: G.cls, stats: G.stats, traits: G.build, mods: G.mods, next: G.next, revives: G.revives || 0 }; }
 function baseSpec(cls) { return { cls, stats: CLASSES[cls].base, traits: {} }; }
 // The rival as it will fight: a Wheel of Chance curse can make it tougher.
 function rivalSpec() {
@@ -922,9 +966,9 @@ const ZH = {
     swords:   { name: '双剑',     desc: s => `携带 ${s + 1} 把剑，每把造成 ${Math.round(SWORD_SHARE[s] * 100)}% 伤害。` },
     spin:     { name: '疾风剑刃', desc: s => `剑的旋转速度提高 ${40 * s}%。不能与巨剑同时选择。` },
     shield:   { name: '护盾',     desc: s => `每 ${SHIELD_CD[s]} 秒抵挡一次伤害。` },
-    reach:    { name: '巨剑',     desc: s => `剑变大 ${30 * s}%。不能与疾风剑刃同时选择。` },
+    reach:    { name: '巨剑',     desc: s => `剑变大 ${Math.round(REACH * 100 * s)}%。不能与疾风剑刃同时选择。` },
     cleave:   { name: '回旋斩',   desc: s => `对手进入攻击范围时，挥出一把巨剑横扫该范围，造成 ${Math.round(CLEAVE_MULT[s] * 100)}% 伤害，并把对手沿挥砍方向击飞。冷却 ${CLEAVE_CD[s]} 秒。` },
-    charge:   { name: '冲锋',     desc: s => `按“冲锋”按钮或空格键，径直走向对手，碰到对手之前不受任何伤害。冷却 ${CHARGE_CD[s]} 秒。` },
+    charge:   { name: '冲锋',     desc: s => `按“冲锋”按钮或空格键，径直走向对手，途中不受任何伤害，撞上对手时造成 ${Math.round(CHARGE_MULT[s] * 100)}% 伤害。冷却 ${CHARGE_CD[s]} 秒。` },
     rapid:    { name: '速射',     desc: s => `每 ${SHOOT_EVERY[s]} 秒射一箭，原为 5 秒。` },
     stun:     { name: '眩晕箭',   desc: s => `每支箭有 ${Math.round(STUN_CHANCE[s] * 100)}% 的几率是发光的眩晕箭：射出后的 ${STUN_HOMING} 秒内会转向对手，命中时使其眩晕 ${STUN_SECS} 秒。被眩晕的对手在 ${STUN_IMMUNE} 秒内不会再次被眩晕。` },
     kick:     { name: '踢击',     desc: s => `对手靠近时将其踢飞，造成 ${Math.round(KICK_MULT[s] * 100)}% 伤害。冷却 ${KICK_CD[s]} 秒。` },
@@ -937,7 +981,7 @@ const ZH = {
     bulk:     { name: '壮硕',     desc: s => `体型变大 ${12 * s}%，生命上限 +${20 * s}。` },
     spikeshot: { name: '尖刺齐射', desc: s => `按“尖刺齐射”按钮或空格键，把全身 ${SHOT_SPIKES} 根尖刺射向对手，每根造成 ${Math.round(SHOT_MULT[s] * 100)}% 伤害。每场战斗限一次。之后尖刺需要 ${SHOT_BARE[s]} 秒才能长回来，在此之前碰撞不造成伤害。` },
     thirst:   { name: '嗜血',     desc: s => `按造成伤害的 ${Math.round(LEECH[s] * 100)}% 回复生命（原为 30%），并且每秒回复 ${REGEN[s]} 点生命。` },
-    bat:      { name: '蝙蝠形态', desc: s => `每 ${BAT_CD[s]} 秒变成蝙蝠冲向对手。冲刺期间不受伤害，穿过对手时造成 ${Math.round(BAT_MULT[s] * 100)}% 伤害并回复生命。` },
+    bat:      { name: '蝙蝠形态', desc: s => `每 ${BAT_CD[s]} 秒化作一群蝙蝠，穿过对手飞过去。蝙蝠群不会被击中，穿过对手时造成 ${Math.round(BAT_MULT[s] * 100)}% 伤害并回复生命。` },
     servants: { name: '血仆',     desc: s => `每 ${SERV_CD[s]} 秒召唤 2 个追击对手的小圆球。每个造成 ${Math.round(SERV_MULT * 100)}% 伤害并为你回复生命，碰到对手后消失。` },
     pool:     { name: '血池',     desc: s => `按“血池”按钮或空格键，化作一滩血，持续 ${POOL_SECS} 秒。期间不受伤害，回复 ${POOL_HEAL[s]} 点生命；对手经过血池时受到 ${Math.round(POOL_MULT[s] * 100)}% 伤害。每场战斗限一次。` },
     longbite: { name: '持久撕咬', desc: s => `每次咬住对手时撕咬 ${BITES[s]} 次，原为 3 次。` },
@@ -960,13 +1004,16 @@ const ZH = {
     boss:      { name: '首领',     reward: () => `获胜：选择 2 个特性，并获得 ${BOSS_COINS} 金币` },
   },
   stats: { hp: '生命上限', dmg: '伤害', def: '防御', spd: '速度' },
-  floats: { 'BLOCK': '格挡', 'CLEAVE': '回旋斩', 'KICK': '踢击', 'STUN': '眩晕', 'GRAB': '钩住', 'MISS': '未命中', 'BAT FORM': '蝙蝠形态', 'BLOOD POOL': '血池', 'SPIKE SHOT': '尖刺齐射', 'SILENCED': '沉默', 'RAGE': '狂怒', 'FROZEN': '冰冻', 'BARRIER': '屏障', 'CHARGE': '冲锋', 'VOLLEY': '箭雨', 'SPLIT': '分裂' },
+  floats: { 'BLOCK': '格挡', 'CLEAVE': '回旋斩', 'KICK': '踢击', 'STUN': '眩晕', 'GRAB': '钩住', 'MISS': '未命中', 'BAT FORM': '蝙蝠形态', 'BLOOD POOL': '血池', 'SPIKE SHOT': '尖刺齐射', 'SILENCED': '沉默', 'RAGE': '狂怒', 'FROZEN': '冰冻', 'BARRIER': '屏障', 'CHARGE': '冲锋', 'VOLLEY': '箭雨', 'SPLIT': '分裂', 'SECOND CHANCE': '第二次机会' },
 };
 const UI = {
   en: {
     brand: 'Circle <span>Brawl</span>', logo: 'Circle<br><span>Brawl</span>', langBtn: '中文', arena: 'Arena where the circles fight',
     stage: 'Stage', coins: 'Coins', best: 'Best', speed: 'Fight speed', newRun: 'New run', yourCircle: 'Your circle', rivalCircle: 'Rival circle',
     rules: 'Pick a circle. Stack upgrades. Then sit back and watch the chaos. One loss ends your run, so build smart.',
+    gems: 'Gems', upgrades: 'Upgrades', back: 'Back', maxed: 'Maxed', owned: 'Owned', gemPrice: n => `${n} gems`, gemsLine: n => `You have ${n} gems. Get further in a run to earn more.`, gemsEarned: n => `+${n} gems`,
+    revive: 'Second Chance', reviveDesc: 'Once every run, get back up at 50% HP after being knocked out.', reviveReady: 'Ready for this run', reviveUsed: 'Used this run',
+    metaEffect: { hp: n => `+15% max HP per level. Now +${15 * n}%.`, dmg: n => `+15% damage per level. Now +${15 * n}%.`, spd: n => `+10% speed per level. Now +${10 * n}%.`, def: n => `+5 defense per level. Now +${5 * n}.` },
     you: 'You', rival: 'Rival', boss: 'Boss', tag: (who, cls) => `${who} · ${cls}`, hp: 'HP', damage: 'Damage', defense: 'Defense', speedStat: 'Speed',
     tools: 'Tools', noTools: 'None. Win an Armory fight or visit a Shop.', slots: (n, m) => `${n}/${m} traits`,
     noTraitsYet: 'No traits yet.', noTraits: 'No traits.', pressPlay: 'Press Play and choose a Knight, an Archer, a Spike or a Vampire.',
@@ -1001,6 +1048,9 @@ const UI = {
     brand: '圆球<span>乱斗</span>', logo: '圆球<br><span>乱斗</span>', langBtn: 'English', arena: '圆球对战的场地',
     stage: '关卡', coins: '金币', best: '最佳', speed: '战斗速度', newRun: '重新开始', yourCircle: '你的圆球', rivalCircle: '对手的圆球',
     rules: '选一个圆球，叠加升级，然后坐看混战。输一场就出局，升级要选好。',
+    gems: '宝石', upgrades: '强化', back: '返回', maxed: '已满级', owned: '已拥有', gemPrice: n => `${n} 宝石`, gemsLine: n => `你有 ${n} 宝石。每轮走得越远，赚得越多。`, gemsEarned: n => `+${n} 宝石`,
+    revive: '第二次机会', reviveDesc: '每轮一次：被击败后以 50% 生命重新站起来。', reviveReady: '本轮可用', reviveUsed: '本轮已用',
+    metaEffect: { hp: n => `每级生命上限 +15%。当前 +${15 * n}%。`, dmg: n => `每级伤害 +15%。当前 +${15 * n}%。`, spd: n => `每级速度 +10%。当前 +${10 * n}%。`, def: n => `每级防御 +5。当前 +${5 * n}。` },
     you: '你', rival: '对手', boss: '首领', tag: (who, cls) => `${who} · ${cls}`, hp: '生命', damage: '伤害', defense: '防御', speedStat: '速度',
     tools: '道具', noTools: '暂无。赢下军械库的战斗，或去商店购买。', slots: (n, m) => `${n}/${m} 个特性`,
     noTraitsYet: '还没有特性。', noTraits: '没有特性。', pressPlay: '点击“开始游戏”，选择骑士、弓箭手、尖刺或吸血鬼。',
@@ -1065,7 +1115,7 @@ function redraw() {
   const p = G.phase;
   if (p === 'title') titleOverlay(); else if (p === 'class') classOverlay(); else if (p === 'pick') showPick(true); else if (p === 'toolpick') showToolPick(true);
   else if (p === 'statpick') showStatPick(true); else if (p === 'route') showRoute(true); else if (p === 'shop' && G.shop) showShop(); else if (p === 'ready') showReady();
-  else if (p === 'over') overOverlay(); else if (p === 'chance') showChance(); else if (p === 'altar') showAltar();
+  else if (p === 'over') overOverlay(); else if (p === 'chance') showChance(); else if (p === 'altar') showAltar(); else if (p === 'meta') showMeta();
 }
 $('lang').addEventListener('click', () => setLang(zh() ? 'en' : 'zh'));
 
@@ -1073,7 +1123,29 @@ function traitList(build) { return Object.keys(build).map(id => fxName(id) + (bu
 function traitPhrase(build) { return Object.keys(build).length ? t('withTraits', traitList(build)) : t('withNone'); }
 function statLine(st) { return `<div class="stats"><span>${t('hp')} <b>${Math.round(st.hp)}</b></span><span>${t('damage')} <b>${Math.round(st.dmg)}</b></span><span>${t('defense')} <b>${st.def}%</b></span><span>${t('speedStat')} <b>${st.spd}</b></span></div>`; }
 
-function titleOverlay() { showOverlay(`<p class="logo">${t('logo')}</p><button class="big" id="play">${t('play')}</button>`, 'title'); }
+function titleOverlay() { showOverlay(`<p class="logo">${t('logo')}</p><button class="big" id="play">${t('play')}</button><button class="big alt" id="metaBtn">${t('upgrades')}</button>`, 'title'); }
+// Upgrades: spend Gems on permanent boosts. Opened from the title screen or after a knockout.
+function showMeta(from) {
+  if (from) G.metaFrom = from;
+  G.phase = 'meta'; renderHud();
+  const cards = META_IDS.map(k => {
+    const lv = M.lv[k], price = metaPrice(lv), max = lv >= META_MAX;
+    return `<button class="card" data-meta="${k}" ${max || M.gems < price ? 'disabled' : ''}><span class="name">${statName(k)}</span><span class="pips" aria-label="${lv}/${META_MAX}">${'●'.repeat(lv)}${'○'.repeat(META_MAX - lv)}</span><span class="desc">${t('metaEffect')[k](lv)}</span><span class="price gem">${max ? t('maxed') : t('gemPrice', price)}</span></button>`;
+  }).join('') + `<button class="card" data-meta="revive" ${M.revive || M.gems < REVIVE_PRICE ? 'disabled' : ''}><span class="name">${t('revive')}</span><span class="desc">${t('reviveDesc')}</span><span class="price gem">${M.revive ? t('owned') : t('gemPrice', REVIVE_PRICE)}</span></button>`;
+  showOverlay(`<h2>${t('upgrades')}</h2><p>${t('gemsLine', M.gems)}</p><div class="cards">${cards}</div><div class="btnrow"><button class="big" id="metaBack">${t('back')}</button></div>`);
+}
+function buyMeta(k) {
+  if (k === 'revive') { if (!M.revive && M.gems >= REVIVE_PRICE) { M.gems -= REVIVE_PRICE; M.revive = true; } }
+  else { const lv = M.lv[k], price = metaPrice(lv); if (lv < META_MAX && M.gems >= price) { M.gems -= price; M.lv[k]++; } }
+  saveMeta(); showMeta();
+}
+// A run pays Gems once, when it ends: by knockout, or by starting a new run partway through.
+function payGems() {
+  if (!G.cls || G.paid) return 0;
+  const n = gemsFor(G.stage, G.bosses || 0);
+  G.paid = true; G.gemsEarned = n; M.gems += n; saveMeta();
+  return n;
+}
 function showTitle() {
   G = { phase: 'title', best: Math.max(G.best || 0, loadBest()) };
   fight = createFight(baseSpec('knight'), baseSpec('archer'), (Math.random() * 2 ** 31) | 0, true); resetFx();
@@ -1091,7 +1163,8 @@ function showClassPick() {
   renderHud(); classOverlay();
 }
 function startRun(cls) {
-  G = { phase: 'ready', stage: 1, fights: 0, coins: 0, cls, stats: { ...CLASSES[cls].base }, build: {}, tools: {}, mods: {}, next: {}, bargains: {}, best: G.best, picks: 0,
+  G = { phase: 'ready', stage: 1, fights: 0, coins: 0, cls, stats: boostedStats(cls, M.lv), build: {}, tools: {}, mods: {}, next: {}, bargains: {}, best: G.best, picks: 0,
+    revives: M.revive ? 1 : 0, bosses: 0, paid: false,
     node: { type: 'trait', rival: makeRival(0, Math.random) }, routes: null, shop: null, lastType: null };
   showReady();
 }
@@ -1109,6 +1182,7 @@ function extras() {
   if (n.hpFrac) lines.push(`<li class="bad">${t('nextHurt')}</li>`);
   if (n.rivalHp) lines.push(`<li class="bad">${t('nextRival')}</li>`);
   if (lines.length) html += `<h5>${t('nextH')}</h5><ul>${lines.join('')}</ul>`;
+  if (M.revive) html += `<h5>${t('revive')}</h5><ul><li class="${G.revives ? 'good' : 'bad'}">${G.revives ? t('reviveReady') : t('reviveUsed')}</li></ul>`;
   const bs = Object.keys(G.bargains || {});
   if (bs.length) html += `<h5>${t('bargainsH')}</h5><ul>` + bs.map(id => { const a = t('altar')[id]; return `<li><strong>${a[0]}${G.bargains[id] > 1 ? ' ×' + G.bargains[id] : ''}</strong><br><span class="good">${val(a[1])}</span> · <span class="bad">${val(a[2])}</span></li>`; }).join('') + '</ul>';
   return html;
@@ -1144,6 +1218,7 @@ function renderHud() {
   $('stage').textContent = inRun ? G.stage : 1;
   $('coins').textContent = inRun ? G.coins : 0;
   $('best').textContent = G.best || 0;
+  $('gems').textContent = M.gems;
   $('youName').textContent = inRun ? t('tag', t('you'), cName(G.cls)) : t('you');
   const choosing = !inRun || ['route', 'shop', 'chance', 'altar'].includes(G.phase), rv = inRun && G.node.rival;
   $('rivalName').textContent = choosing ? t('rival') : t('tag', rv.boss ? t('boss') : t('rival'), cName(rv.cls));
@@ -1286,20 +1361,22 @@ function startFight() {
   G.next = {};
   overlay.hidden = true; renderHud();
 }
-function overOverlay() { showOverlay(`<h2>${t('koTitle', G.stage)}</h2><p>${t('koSub', G.fights, G.best)}</p><button class="big" id="again">${t('again')}</button>`); $('again').focus(); }
+function overOverlay() { showOverlay(`<h2>${t('koTitle', G.stage)}</h2><p>${t('koSub', G.fights, G.best)}</p><p class="result gem">${t('gemsEarned', G.gemsEarned || 0)}</p><div class="btnrow"><button class="big" id="again">${t('again')}</button><button class="big alt" id="metaBtn">${t('upgrades')}</button></div>`); $('again').focus(); }
 function endFight() {
   renderBars();
   const wait = reduceMotion ? 300 : 900;
   if (fight.winner === 0) {
     const type = G.node.type;
     G.fights++; G.best = Math.max(G.best, G.fights); saveBest(G.best);
+    if (fight.revived) G.revives = 0;
+    if (type === 'boss') G.bosses = (G.bosses || 0) + 1;
     G.coins += WIN_COINS + (type === 'bounty' ? bountyCoins(G.fights - 1) : 0) + (type === 'boss' ? BOSS_COINS : 0);
     G.picks = type === 'trait' ? 1 : type === 'boss' ? 2 : 0;
     G.choices = G.toolChoices = G.statChoices = null;
     G.phase = 'reward'; renderTools();
     setTimeout(() => { previewFight(); renderHud(); if (type === 'tool') showToolPick(); else if (type === 'stat') showStatPick(); else if (G.picks) showPick(); else showRoute(false); }, wait);
   } else {
-    G.phase = 'ko'; renderTools();
+    G.phase = 'ko'; payGems(); renderTools(); renderHud();
     setTimeout(() => { G.phase = 'over'; overOverlay(); }, wait);
   }
 }
@@ -1308,6 +1385,9 @@ overlay.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
   if (b.id === 'play' || b.id === 'again') showClassPick();
+  else if (b.id === 'metaBtn') showMeta(G.phase === 'over' ? 'over' : 'title');
+  else if (d.meta) buyMeta(d.meta);
+  else if (b.id === 'metaBack') { if (G.metaFrom === 'over' && G.cls) { G.phase = 'over'; renderHud(); overOverlay(); } else showTitle(); }
   else if (d.class) startRun(d.class);
   else if (d.pick) { G.build = addTrait(G.build, d.pick); G.picks--; G.choices = null; renderHud(); if (G.picks > 0) showPick(); else showRoute(false); }
   else if (d.gettool) { G.tools[d.gettool] = (G.tools[d.gettool] || 0) + 1; G.toolChoices = null; showRoute(false); }
@@ -1329,7 +1409,7 @@ $('tools').addEventListener('click', e => {
   const id = b.dataset.tool;
   if (G.tools[id] > 0 && useTool(fight, id)) { G.tools[id]--; renderTools(); }
 });
-$('restart').addEventListener('click', showClassPick);
+$('restart').addEventListener('click', () => { payGems(); showClassPick(); });
 document.querySelectorAll('[data-speed]').forEach(btn => btn.addEventListener('click', () => {
   speedMult = +btn.dataset.speed;
   document.querySelectorAll('[data-speed]').forEach(o => o.setAttribute('aria-pressed', o === btn ? 'true' : 'false'));
@@ -1393,7 +1473,7 @@ function hpText(c, scale) {
   ctx.fillText(Math.ceil(c.hp), c.x, c.y + 2);
 }
 function drawCircle(c, color) {
-  const t = trails[c.id] || [];
+  const t = c.batT > 0 ? [] : trails[c.id] || [];
   for (let i = 0; i < t.length; i++) {
     ctx.globalAlpha = 0.18 * (i / t.length);
     ctx.beginPath(); ctx.arc(t[i].x, t[i].y, c.r * (0.5 + 0.5 * i / t.length), 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
@@ -1453,15 +1533,21 @@ function drawCircle(c, color) {
   }
   if (c.cls === 'vampire') {
     const mv = Math.atan2(c.vy, c.vx);
-    if (c.batT > 0) { // Bat Form: wings swept back from the direction of flight
-      ctx.fillStyle = COL.blood;
-      for (const sd of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(c.x + Math.cos(mv + sd * 1.1) * c.r * 0.8, c.y + Math.sin(mv + sd * 1.1) * c.r * 0.8);
-        ctx.lineTo(c.x + Math.cos(mv + sd * 1.9) * c.r * 2.1, c.y + Math.sin(mv + sd * 1.9) * c.r * 2.1);
-        ctx.lineTo(c.x + Math.cos(mv + sd * 2.6) * c.r * 0.9, c.y + Math.sin(mv + sd * 2.6) * c.r * 0.9);
-        ctx.fill();
+    if (c.batT > 0) { // Bat Form: no circle at all, just a swarm of flapping bats in the owner's colour
+      for (let i = 0; i < 9; i++) {
+        const ph = i * 2.3 + c.id, orbit = c.r * (0.25 + 0.5 * ((i * 37) % 9) / 9);
+        const bx = c.x + Math.cos(fight.t * 3 + ph) * orbit, by = c.y + Math.sin(fight.t * 3.7 + ph) * orbit;
+        const flap = reduceMotion ? 0.7 : 0.35 + 0.65 * Math.abs(Math.sin(fight.t * 18 + ph)), span = 22, up = mv - Math.PI / 2;
+        ctx.fillStyle = COL.blood; ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+        for (const sd of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(up) * sd * span + Math.cos(mv) * -6, by + Math.sin(up) * sd * span + Math.sin(mv) * -6 - flap * 6);
+          ctx.lineTo(bx + Math.cos(up) * sd * span * 0.5 + Math.cos(mv) * 4, by + Math.sin(up) * sd * span * 0.5 + Math.sin(mv) * 4);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.globalAlpha = 1; return;
     }
     // Fangs point at the rival, or at the bite while latched.
     const fa = c.latchT > 0 ? c.latchAng + Math.PI : c.aim; ctx.fillStyle = COL.ink;
