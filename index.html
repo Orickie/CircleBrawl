@@ -88,6 +88,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .speed, .tools { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
 .chip { font: inherit; font-weight: 600; font-size: 14px; color: var(--ink); background: var(--panel); border: 2px solid var(--line); border-radius: 4px; padding: 4px 12px; cursor: pointer; }
 .chip:hover:not(:disabled), .chip:focus-visible { border-color: var(--gold); outline: none; }
+.chip.icon { display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px; line-height: 0; }
+.top .chip { align-self: stretch; }
+.top { gap: 8px; }
 .chip[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--bg); }
 .chip.tool { border-color: var(--gold); padding: 8px 14px; }
 .chip.tool:disabled { opacity: 0.5; cursor: not-allowed; border-color: var(--line); }
@@ -148,6 +151,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
         <span class="grp"><span><span data-t="stage">Stage</span> <b id="stage">1</b></span><span><span data-t="best">Best</span> <b id="best">0</b></span></span>
         <span class="grp"><span><span data-t="coins">Coins</span> <b id="coins">0</b></span><span><span data-t="gems">Gems</span> <b id="gems" class="gem">0</b></span></span>
       </div>
+      <button class="chip icon" id="sound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="cross" d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"/></svg></button>
       <button class="chip" id="lang" aria-label="Switch language">中文</button>
     </div>
   </header>
@@ -391,6 +395,7 @@ function launch(o, ang, mult) {
 // A Vampire's hits heal it.
 function drain(f, c, o, mult) {
   const dealt = attack(f, c, o, mult * c.m.biteDmg, 'bite');
+  if (dealt > 0) f.events.push({ type: 'sfx', name: 'bite' });
   heal(f, c, dealt * LEECH[c.s('thirst')] * c.m.leech, true);
   return dealt;
 }
@@ -477,7 +482,7 @@ function abilities(f, c, o) {
     if (c.s('cleave') && c.cleaveT <= 0 && dist < c.r + o.r + CLEAVE_ZONE) {
       c.cleaveT = CLEAVE_CD[c.s('cleave')]; c.cleaveFx = 0.3; c.cleaveAng = c.aim;
       for (const t of T) if (Math.hypot(t.x - c.x, t.y - c.y) < c.r + t.r + CLEAVE_ZONE) { launch(t, c.aim + 1.1, 2.6); attack(f, c, t, CLEAVE_MULT[c.s('cleave')], 'crit'); }
-      f.events.push({ type: 'text', x: o.x, y: o.y, text: 'CLEAVE' });
+      f.events.push({ type: 'text', x: o.x, y: o.y, text: 'CLEAVE' }, { type: 'sfx', name: 'cleave' });
     }
   } else if (c.cls === 'archer') {
     c.shootT -= DT;
@@ -491,7 +496,7 @@ function abilities(f, c, o) {
     if (c.s('kick') && c.kickT <= 0 && dist < c.r + o.r + 62) {
       c.kickT = KICK_CD[c.s('kick')];
       for (const t of T) if (Math.hypot(t.x - c.x, t.y - c.y) < c.r + t.r + 62) { launch(t, Math.atan2(t.y - c.y, t.x - c.x), 2.4); attack(f, c, t, KICK_MULT[c.s('kick')]); }
-      f.events.push({ type: 'text', x: o.x, y: o.y, text: 'KICK' });
+      f.events.push({ type: 'text', x: o.x, y: o.y, text: 'KICK' }, { type: 'sfx', name: 'kick' });
     }
   } else if (c.cls === 'spike') {
     c.grabT -= DT;
@@ -631,6 +636,7 @@ function stepFight(f) {
     if (c.y < c.r) { c.y = c.r; c.vy = Math.abs(c.vy); wall = true; }
     if (c.y > W - c.r) { c.y = W - c.r; c.vy = -Math.abs(c.vy); wall = true; }
     if (wall) {
+      f.events.push({ type: 'sfx', name: 'wall' });
       // Wall Stings: leave a sting where the Spike touched the wall. At most 5 at a time.
       if (c.s('stings') && c.bareT <= 0) {
         f.stings.push({ side: c.side, x: c.x <= c.r + 0.01 ? 0 : (c.x >= W - c.r - 0.01 ? W : c.x), y: c.y <= c.r + 0.01 ? 0 : (c.y >= W - c.r - 0.01 ? W : c.y) });
@@ -662,6 +668,7 @@ function stepFight(f) {
       let mult = own.m.arrowDmg;
       if (ar.volley) { const key = ar.volley + '_' + hit.id; mult *= f.volleyHit[key] ? VOLLEY_REPEAT : VOLLEY_FIRST[own.s('arc')]; f.volleyHit[key] = true; }
       const dealt = attack(f, own, hit, mult, 'arrow');
+      if (dealt > 0 && ar.stun) f.events.push({ type: 'sfx', name: 'stun' });
       if (dealt > 0 && ar.stun && hit.stunImmune <= 0) {
         hit.frozen = Math.max(hit.frozen, STUN_SECS); hit.stunImmune = STUN_SECS + STUN_IMMUNE;
         f.events.push({ type: 'text', x: hit.x, y: hit.y, text: 'STUN' });
@@ -1011,6 +1018,7 @@ const UI = {
     brand: 'Circle <span>Brawl</span>', logo: 'Circle<br><span>Brawl</span>', langBtn: '中文', arena: 'Arena where the circles fight',
     stage: 'Stage', coins: 'Coins', best: 'Best', speed: 'Fight speed', newRun: 'New run', yourCircle: 'Your circle', rivalCircle: 'Rival circle',
     rules: 'Pick a circle. Stack upgrades. Then sit back and watch the chaos. One loss ends your run, so build smart.',
+    soundOn: 'Sound on. Click to mute.', soundOff: 'Sound off. Click to turn on.',
     gems: 'Gems', upgrades: 'Upgrades', back: 'Back', maxed: 'Maxed', owned: 'Owned', gemPrice: n => `${n} gems`, gemsLine: n => `You have ${n} gems. Get further in a run to earn more.`, gemsEarned: n => `+${n} gems`,
     revive: 'Second Chance', reviveDesc: 'Once every run, get back up at 50% HP after being knocked out.', reviveReady: 'Ready for this run', reviveUsed: 'Used this run',
     metaEffect: { hp: n => `+15% max HP per level. Now +${15 * n}%.`, dmg: n => `+15% damage per level. Now +${15 * n}%.`, spd: n => `+10% speed per level. Now +${10 * n}%.`, def: n => `+5 defense per level. Now +${5 * n}.` },
@@ -1048,6 +1056,7 @@ const UI = {
     brand: '圆球<span>乱斗</span>', logo: '圆球<br><span>乱斗</span>', langBtn: 'English', arena: '圆球对战的场地',
     stage: '关卡', coins: '金币', best: '最佳', speed: '战斗速度', newRun: '重新开始', yourCircle: '你的圆球', rivalCircle: '对手的圆球',
     rules: '选一个圆球，叠加升级，然后坐看混战。输一场就出局，升级要选好。',
+    soundOn: '声音已开启，点击静音。', soundOff: '声音已关闭，点击开启。',
     gems: '宝石', upgrades: '强化', back: '返回', maxed: '已满级', owned: '已拥有', gemPrice: n => `${n} 宝石`, gemsLine: n => `你有 ${n} 宝石。每轮走得越远，赚得越多。`, gemsEarned: n => `+${n} 宝石`,
     revive: '第二次机会', reviveDesc: '每轮一次：被击败后以 50% 生命重新站起来。', reviveReady: '本轮可用', reviveUsed: '本轮已用',
     metaEffect: { hp: n => `每级生命上限 +15%。当前 +${15 * n}%。`, dmg: n => `每级伤害 +15%。当前 +${15 * n}%。`, spd: n => `每级速度 +10%。当前 +${10 * n}%。`, def: n => `每级防御 +5。当前 +${5 * n}。` },
@@ -1105,6 +1114,7 @@ function applyStatic() {
   document.documentElement.lang = zh() ? 'zh-CN' : 'en';
   $('brand').innerHTML = t('brand'); $('lang').textContent = t('langBtn'); cv.setAttribute('aria-label', t('arena'));
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  if (typeof renderSound === 'function' && $('sound')) renderSound();
 }
 // Switching language redraws the current screen with the same choices on it.
 function setLang(l) {
@@ -1432,6 +1442,93 @@ function readInput() {
   return { x, y };
 }
 
+// ---------- Sound ----------
+// Every sound is made on the spot with the Web Audio API, so there are no audio files.
+// Browsers only allow sound after the player clicks or presses a key, so the first one switches it on.
+const SFX = (() => {
+  let ac = null, out = null, noise = null, last = {};
+  let muted = false; try { muted = localStorage.getItem('circleBrawlMute') === '1'; } catch (e) {}
+  const GAP = { wall: 0.07, hit: 0.05, bite: 0.09, stun: 0.08, cleave: 0.15, kick: 0.1 };
+  function init() {
+    try {
+      if (!ac) {
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+        ac = new C();
+        const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.connect(ac.destination);
+        out = ac.createGain(); out.gain.value = 0.55; out.connect(comp);
+        noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+  }
+  // A pitched blip that slides from f0 to f1 and fades out.
+  function tone(type, f0, f1, dur, vol, at) {
+    const t0 = ac.currentTime + (at || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.02);
+    return o;
+  }
+  // A burst of filtered noise, with the filter sweeping from f0 to f1.
+  function hiss(kind, f0, f1, q, dur, vol, at) {
+    const t0 = ac.currentTime + (at || 0), src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noise; src.playbackRate.value = 0.8 + Math.random() * 0.4;
+    fl.type = kind; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(fl); fl.connect(g); g.connect(out); src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.02);
+  }
+  const vary = () => 0.9 + Math.random() * 0.2;
+  const SOUNDS = {
+    // A soft thud off the arena wall.
+    wall: () => { const k = vary(); tone('triangle', 230 * k, 95 * k, 0.09, 0.13); hiss('lowpass', 900, 300, 0.7, 0.05, 0.06); },
+    // A punchy hit. Bigger hits are louder, and it sounds deeper when you are the one hurt.
+    hit: (o) => {
+      const v = Math.min(1, 0.45 + (o.amount || 10) / 30), low = o.side === 0 ? 0.72 : 1, k = vary();
+      hiss('bandpass', 1500 * low * k, 380 * low, 1.2, 0.12, 0.3 * v); tone('sine', 170 * low * k, 55 * low, 0.16, 0.42 * v);
+    },
+    // A crunch, then a gulp or two.
+    bite: () => { const k = vary(); hiss('bandpass', 2600 * k, 1400, 3, 0.05, 0.26); tone('sine', 170 * k, 430 * k, 0.11, 0.3, 0.04); tone('sine', 140 * k, 320 * k, 0.1, 0.18, 0.13); },
+    // A buzzing electric zap with a bright ding on top.
+    stun: () => {
+      const a = tone('square', 900, 260, 0.26, 0.1), b = tone('sawtooth', 955, 280, 0.26, 0.07);
+      const lfo = ac.createOscillator(), depth = ac.createGain(); lfo.frequency.value = 38; depth.gain.value = 120;
+      lfo.connect(depth); depth.connect(a.frequency); depth.connect(b.frequency); lfo.start(); lfo.stop(ac.currentTime + 0.3);
+      tone('sine', 1760, 1700, 0.35, 0.11, 0.02); hiss('highpass', 3000, 6000, 0.7, 0.08, 0.1);
+    },
+    // A rising whoosh that lands as a heavy, ringing impact.
+    cleave: () => {
+      hiss('bandpass', 350, 3200, 1.4, 0.22, 0.32);
+      tone('sine', 120, 38, 0.34, 0.55, 0.13); hiss('lowpass', 1200, 200, 0.8, 0.18, 0.32, 0.13); tone('triangle', 640, 600, 0.3, 0.08, 0.13);
+    },
+    // A short, low punch with a snap at the front.
+    kick: () => { const k = vary(); tone('sine', 210 * k, 48, 0.13, 0.58); hiss('highpass', 2500, 4000, 0.7, 0.025, 0.22); hiss('lowpass', 700, 150, 0.7, 0.09, 0.2); },
+  };
+  return {
+    init,
+    count: {},
+    get muted() { return muted; },
+    setMuted(m) { muted = m; try { localStorage.setItem('circleBrawlMute', m ? '1' : '0'); } catch (e) {} if (!m) init(); },
+    play(name, opts) {
+      if (muted || !ac || ac.state !== 'running') return;
+      const now = ac.currentTime;
+      if (last[name] && now - last[name] < GAP[name]) return;   // fast fights would otherwise stack dozens at once
+      last[name] = now; this.count[name] = (this.count[name] || 0) + 1;
+      try { SOUNDS[name](opts || {}); } catch (e) {}
+    },
+  };
+})();
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => SFX.init(), { passive: true });
+function renderSound() {
+  const b = $('sound'); if (!b) return;
+  b.setAttribute('aria-pressed', SFX.muted ? 'false' : 'true');
+  b.setAttribute('aria-label', t(SFX.muted ? 'soundOff' : 'soundOn'));
+  b.title = t(SFX.muted ? 'soundOff' : 'soundOn');
+  b.querySelector('.wave').style.display = SFX.muted ? 'none' : '';
+  b.querySelector('.cross').style.display = SFX.muted ? '' : 'none';
+}
+$('sound').addEventListener('click', () => { SFX.setMuted(!SFX.muted); renderSound(); });
+
 // ---------- Rendering ----------
 function burst(x, y, color, n) {
   if (reduceMotion) return;
@@ -1441,6 +1538,14 @@ function burst(x, y, color, n) {
   }
 }
 function drainEvents() {
+  // Sounds: a special move plays its own sound, and the plain hit sound stays quiet underneath it. The title-screen demo is silent.
+  if (!fight.demo) {
+    const special = fight.events.some(e => e.type === 'sfx' && e.name !== 'wall' && e.name !== 'bite');
+    for (const e of fight.events) {
+      if (e.type === 'sfx') SFX.play(e.name);
+      else if (e.type === 'dmg' && e.kind !== 'bite' && !special) SFX.play('hit', e);
+    }
+  }
   for (const e of fight.events) {
     if (e.type === 'bump') burst(e.x, e.y, COL.muted, 4);
     else if (e.type === 'slash') burst(e.x, e.y, COL.ink, 8);
